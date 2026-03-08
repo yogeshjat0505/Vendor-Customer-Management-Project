@@ -1,0 +1,158 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Vendor & Customer Management</title>
+</head>
+
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family:"Poppins", sans-serif;}
+body {background: linear-gradient(135deg, #0a0f24, #2b5876, #4e4376); color:#fff; min-height:100vh; overflow-x:hidden;}
+header {background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(12px); padding:20px 0; text-align:center; border-bottom:2px solid rgba(255,255,255,0.3); box-shadow:0 4px 10px rgba(0,0,0,0.2); animation:fadeInDown 1s ease;}
+.logo {width:60px; vertical-align:middle;}
+h1 {display:inline-block; font-size:2rem; margin-left:10px; background: linear-gradient(45deg, #00ffcc, #00bfff); -webkit-background-clip:text; -webkit-text-fill-color:transparent;}
+main {max-width:1000px; margin:40px auto; background: rgba(255,255,255,0.05); padding:30px; border-radius:20px; box-shadow:0 0 20px rgba(255,255,255,0.1); animation:fadeIn 1.5s ease;}
+.form-section {margin-bottom:40px;}
+h2 {text-align:center; color:#00ffcc; margin-bottom:20px;}
+input, select {width:100%; padding:12px; margin:10px 0; border:none; border-radius:10px; background:rgba(255,255,255,0.1); color:#fff; outline:none; transition:0.3s;}
+input:focus, select:focus {background: rgba(255,255,255,0.2); box-shadow:0 0 10px #00ffcc;}
+.btn {background: linear-gradient(90deg, #00ffcc, #0077ff); color:#000; font-weight:bold; padding:10px 18px; border:none; border-radius:10px; cursor:pointer; transition:0.3s ease-in-out;}
+.btn:hover {transform: scale(1.1); box-shadow:0 0 15px #00ffcc;}
+.btn.update {background: linear-gradient(90deg, #ffb700, #ff7e00);}
+.btn.delete {background: linear-gradient(90deg, #ff4b2b, #ff416c); color:white;}
+table {width:100%; border-collapse:collapse; margin-top:20px; background: rgba(255,255,255,0.05); border-radius:10px; overflow:hidden;}
+th, td {padding:12px; text-align:center;}
+th {background: rgba(255,255,255,0.1); color:#00ffcc;}
+tr:hover {background: rgba(255,255,255,0.1); transition:0.3s;}
+footer {text-align:center; padding:15px; margin-top:40px; color:rgba(255,255,255,0.7);}
+@keyframes fadeIn {from{opacity:0; transform:translateY(30px);} to{opacity:1; transform:translateY(0);}}
+@keyframes fadeInDown {from{opacity:0; transform:translateY(-50px);} to{opacity:1; transform:translateY(0);}}
+</style>
+
+<body>
+
+  {% if messages %}
+    <ul style="margin: 20px auto; text-align:center; list-style:none;">
+      {% for message in messages %}
+        <li style="color:{% if message.tags == 'error' %}red{% else %}lightgreen{% endif %}; font-weight:bold;">
+          {{ message }}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <header>
+    <img src="{% static 'images/logo.png' %}" alt="Logo" class="logo">
+    <h1>Vendor & Customer Management</h1>
+  </header>
+
+  <main>
+
+    <section class="form-section">
+      <h2>Add Vendor</h2>
+      <form method="post" action="/addvendor/">
+          {% csrf_token %}
+          <input type="text" name="vname" placeholder="Vendor Name" required>
+          <input type="text" name="company" placeholder="Company Name">
+          <button type="submit" class="btn">Add Vendor</button>
+      </form>
+    </section>
+
+    <section class="form-section">
+      <h2>Add Customer</h2>
+      <form method="post" action="/addcustomer/">
+          {% csrf_token %}
+          <input type="text" name="cname" placeholder="Customer Name" required>
+          <input type="email" name="cemail" placeholder="Email">
+          <select name="vendor" required>
+              <option value="">Select Vendor</option>
+              {% for v in vendors %}
+                  <option value="{{ v.id }}">{{ v.name }}</option>
+              {% endfor %}
+          </select>
+          <button type="submit" class="btn">Add Customer</button>
+      </form>
+    </section>
+
+    <section class="table-section">
+      <h2>Customer List</h2>
+      <table>
+          <thead>
+              <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Vendor</th>
+                  <th>Actions</th>
+              </tr>
+          </thead>
+          <tbody>
+              {% for c in customers %}
+              <tr>
+                  <form method="post" action="/updatecustomer/">
+                      {% csrf_token %}
+                      <input type="hidden" name="cid" value="{{ c.id }}">
+                      <td>{{ c.id }}</td>
+                      <td><input type="text" name="cname" value="{{ c.name }}"></td>
+                      <td><input type="email" name="cemail" value="{{ c.email }}"></td>
+                      <td>
+                          <select name="vendor">
+                              {% for v in vendors %}
+                                  <option value="{{ v.id }}" {% if v.id == c.vendor.id %}selected{% endif %}>
+                                      {{ v.name }}
+                                  </option>
+                              {% endfor %}
+                          </select>
+                      </td>
+                      <td>
+                          <button type="submit" class="btn update">Update</button>
+                  </form>
+
+                  <form method="post" action="/deletecustomer/" style="display:inline;">
+                      {% csrf_token %}
+                      <input type="hidden" name="cid" value="{{ c.id }}">
+                      <button type="submit" class="btn delete" onclick="return confirm('Delete this customer?');">Delete</button>
+                  </form>
+                      </td>
+              </tr>
+              {% endfor %}
+          </tbody>
+      </table>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>© 2025 Your Company | Designed by Yogesh</p>
+  </footer>
+
+  <script>
+document.addEventListener("DOMContentLoaded", () => {
+    const btns = document.querySelectorAll(".btn");
+    btns.forEach(btn => {
+        btn.addEventListener("mouseenter", () => { btn.style.transform = "scale(1.1)"; });
+        btn.addEventListener("mouseleave", () => { btn.style.transform = "scale(1)"; });
+    });
+
+    const sections = document.querySelectorAll("section");
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if(entry.isIntersecting){
+                entry.target.style.opacity = 1;
+                entry.target.style.transform = "translateY(0)";
+            }
+        });
+    }, { threshold: 0.2 });
+
+    sections.forEach(section => {
+        section.style.opacity = 0;
+        section.style.transform = "translateY(40px)";
+        section.style.transition = "all 1s ease";
+        observer.observe(section);
+    });
+});
+  </script>
+
+</body>
+</html>
